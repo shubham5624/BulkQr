@@ -1,25 +1,643 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QR Code Generator</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Bulk QR Code Generator | Up to 100 QR Codes</title>
+  <!-- QRCode.js library (pure JS, lightweight, no external dependencies beyond this CDN, works on GitHub Pages) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <!-- html2canvas for optional export as single image (pure client-side, no server) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f5f7fc 0%, #eef2f8 100%);
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      margin: 0;
+      padding: 20px;
+      color: #1e2a3e;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.75);
+      backdrop-filter: blur(1px);
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2);
+      padding: 1.5rem 2rem 2rem 2rem;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #0b2b40, #1b4f6e);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+      display: inline-block;
+    }
+
+    .badge {
+      background: #1e4663;
+      color: white;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.8rem;
+      border-radius: 40px;
+      margin-left: 1rem;
+      vertical-align: middle;
+      font-weight: normal;
+    }
+
+    .sub {
+      color: #2c4c6e;
+      border-left: 4px solid #2c7da0;
+      padding-left: 1rem;
+      margin: 0.5rem 0 1.8rem 0;
+      font-weight: 500;
+    }
+
+    .control-panel {
+      background: white;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      align-items: flex-end;
+      border: 1px solid #e2edf2;
+    }
+
+    .input-group {
+      flex: 2;
+      min-width: 220px;
+    }
+
+    .input-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #2c5a74;
+      margin-bottom: 0.4rem;
+    }
+
+    .input-group input, .input-group textarea {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      border-radius: 1rem;
+      border: 1px solid #cbdde6;
+      background: #fefefe;
+      font-size: 0.9rem;
+      transition: 0.2s;
+      font-family: monospace;
+    }
+
+    .input-group input:focus, .input-group textarea:focus {
+      outline: none;
+      border-color: #2c7da0;
+      box-shadow: 0 0 0 3px rgba(44,125,160,0.2);
+    }
+
+    .input-group textarea {
+      font-family: 'Courier New', monospace;
+      resize: vertical;
+      min-height: 90px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+      flex: 1;
+    }
+
+    button {
+      background: #1e5a7a;
+      border: none;
+      padding: 0.7rem 1.3rem;
+      border-radius: 2rem;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.85rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background: #0f4460;
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      background: #3d7b9b;
+    }
+    .btn-secondary:hover {
+      background: #2f627d;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #2c7da0;
+      color: #1e5a7a;
+    }
+    .btn-outline:hover {
+      background: #e2f0f5;
+    }
+
+    .status {
+      background: #eef3f7;
+      border-radius: 2rem;
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #1b4f6e;
+    }
+
+    .grid-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      border-bottom: 2px dashed #bcd4e0;
+      padding-bottom: 0.6rem;
+    }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1.8rem;
+      justify-items: center;
+      align-items: start;
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: 0.8rem 0.3rem 1rem 0.3rem;
+      background: #ffffffc9;
+      border-radius: 1.5rem;
+    }
+
+    .qr-card {
+      background: white;
+      border-radius: 1.2rem;
+      padding: 1rem 0.8rem 0.8rem 0.8rem;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+      transition: all 0.2s;
+      text-align: center;
+      width: 100%;
+      max-width: 190px;
+      border: 1px solid #e0eff5;
+    }
+
+    .qr-card:hover {
+      transform: scale(1.02);
+      box-shadow: 0 18px 28px -8px rgba(0,0,0,0.15);
+    }
+
+    .qr-placeholder {
+      min-height: 140px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 8px 0;
+    }
+
+    .qr-label {
+      font-size: 0.7rem;
+      word-break: break-word;
+      background: #f0f6fa;
+      margin-top: 8px;
+      padding: 6px 8px;
+      border-radius: 28px;
+      color: #135b78;
+      font-weight: 500;
+      max-width: 100%;
+      overflow-x: auto;
+      white-space: normal;
+      font-family: monospace;
+    }
+
+    .index-badge {
+      background: #d9e9f0;
+      border-radius: 50px;
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      display: inline-block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.75rem;
+      color: #6f8fa3;
+    }
+
+    @media (max-width: 650px) {
+      .container {
+        padding: 1rem;
+      }
+      .qr-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 1rem;
+      }
+    }
+  </style>
 </head>
 <body>
-    <h1>QR Code Generator</h1>
-    <input type="text" id="text-input" placeholder="Enter text to convert to QR code">
-    <button id="generate-button">Generate QR Code</button>
-    <div id="qr-code"></div>
+<div class="container">
+  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+    <div>
+      <h1>⚡ Bulk QR Code Studio</h1>
+      <span class="badge">max 100 codes</span>
+    </div>
+    <div class="status" id="statusMsg">Ready · generate up to 100 QR codes</div>
+  </div>
+  <div class="sub">📦 Generate up to 100 QR codes at once — ideal for labels, products, or digital campaigns. Compatible with GitHub Pages.</div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.qrcode/1.0/jquery.qrcode.min.js"></script>
-    <script>
-        $(document).ready(function() {
-            $('#generate-button').click(function() {
-                var text = $('#text-input').val();
-                $('#qr-code').empty().qrcode(text);
-            });
+  <div class="control-panel">
+    <div class="input-group" style="flex: 2;">
+      <label>📝 Data source (one QR per line, max 100 lines)</label>
+      <textarea id="bulkDataInput" rows="3" placeholder="https://github.com/your-repo&#10;https://example.com/product/42&#10;WIFI:S:MySSID;T:WPA;P:pass123;;&#10;mailto:contact@example.com&#10;BEGIN:VCARD&#10;VERSION:3.0&#10;FN:John Doe&#10;END:VCARD"></textarea>
+    </div>
+    <div class="input-group" style="flex: 1;">
+      <label>📏 QR size (px)</label>
+      <input type="number" id="qrSize" value="150" min="80" max="280" step="5">
+    </div>
+    <div class="actions">
+      <button id="generateBtn">✨ Generate QR Codes</button>
+      <button id="clearBtn" class="btn-outline">🗑 Clear All</button>
+      <button id="exportAllBtn" class="btn-secondary">📸 Export as PNG (collage)</button>
+    </div>
+  </div>
+
+  <div class="grid-header">
+    <strong>📱 QR Codes Gallery · <span id="qrCounter">0</span> / <span id="maxLimit">100</span></strong>
+    <small style="color:#2c7da0">⬇️ Scroll to see all · right-click any QR to save individually</small>
+  </div>
+  <div id="qrGridContainer" class="qr-grid">
+    <!-- dynamic QR cards will appear here -->
+    <div style="grid-column:1/-1; text-align:center; padding: 3rem; color:#8aaec0;">👈 Paste your data (one entry per line) and hit Generate. Up to 100 lines.</div>
+  </div>
+  <footer>
+    ⚡ Works fully client-side — no server required. Each QR card supports right-click "Save image as". 
+    The "Export as PNG" captures the entire gallery as one image (max scrollable area). Max 100 QR codes per batch.
+  </footer>
+</div>
+
+<script>
+  // DOM elements
+  const bulkTextarea = document.getElementById('bulkDataInput');
+  const qrSizeInput = document.getElementById('qrSize');
+  const generateBtn = document.getElementById('generateBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const exportAllBtn = document.getElementById('exportAllBtn');
+  const qrGridContainer = document.getElementById('qrGridContainer');
+  const qrCounterSpan = document.getElementById('qrCounter');
+  const maxLimitSpan = document.getElementById('maxLimit');
+  const statusSpan = document.getElementById('statusMsg');
+  
+  const MAX_QR = 100;
+  maxLimitSpan.innerText = MAX_QR;
+
+  // Helper: show status with auto-fade (no external toast, simple)
+  let statusTimeout = null;
+  function setStatusMessage(msg, isError = false) {
+    if (statusTimeout) clearTimeout(statusTimeout);
+    statusSpan.style.backgroundColor = isError ? '#ffe6e5' : '#eef3f7';
+    statusSpan.style.color = isError ? '#b13e3e' : '#1b4f6e';
+    statusSpan.innerHTML = msg;
+    statusTimeout = setTimeout(() => {
+      if (statusSpan) statusSpan.innerHTML = '✅ Ready · max 100 codes';
+      statusSpan.style.backgroundColor = '';
+      statusSpan.style.color = '';
+    }, 2800);
+  }
+
+  // Clear all QR cards from container
+  function clearAllQRCards() {
+    qrGridContainer.innerHTML = '';
+    updateCounterDisplay(0);
+    setStatusMessage('All QR codes cleared', false);
+  }
+
+  // Update counter display
+  function updateCounterDisplay(count) {
+    qrCounterSpan.innerText = count;
+  }
+
+  // Remove any existing QR instances cleanly (avoid memory/render issues)
+  function destroyAllQRCards() {
+    qrGridContainer.innerHTML = '';
+  }
+
+  // generate QR codes from list of strings (max 100)
+  function generateQRCodesFromList(dataLines) {
+    // trim and filter out empty lines
+    let validEntries = dataLines
+      .map(line => line.trim())
+      .filter(line => line !== "");
+    
+    if (validEntries.length === 0) {
+      setStatusMessage('⚠️ No valid data found. Please enter at least one non-empty line.', true);
+      return false;
+    }
+    
+    if (validEntries.length > MAX_QR) {
+      setStatusMessage(`❌ Too many lines! Maximum allowed is ${MAX_QR}. You have ${validEntries.length}. Please reduce.`, true);
+      return false;
+    }
+    
+    // clear existing gallery
+    destroyAllQRCards();
+    
+    const qrSize = parseInt(qrSizeInput.value, 10);
+    const finalSize = (isNaN(qrSize) || qrSize < 60) ? 150 : Math.min(qrSize, 300);
+    
+    // create fragment for better performance
+    const fragment = document.createDocumentFragment();
+    const tempDiv = document.createElement('div');
+    
+    for (let idx = 0; idx < validEntries.length; idx++) {
+      const content = validEntries[idx];
+      // create card container
+      const card = document.createElement('div');
+      card.className = 'qr-card';
+      card.setAttribute('data-qr-index', idx);
+      
+      // index badge
+      const indexBadge = document.createElement('div');
+      indexBadge.className = 'index-badge';
+      indexBadge.innerText = `#${idx + 1}`;
+      card.appendChild(indexBadge);
+      
+      // qr placeholder div
+      const qrDiv = document.createElement('div');
+      qrDiv.className = 'qr-placeholder';
+      qrDiv.id = `qr-code-${idx}-${Date.now()}`; // unique enough
+      
+      // label (data preview)
+      const labelSpan = document.createElement('div');
+      labelSpan.className = 'qr-label';
+      // truncate long content for label
+      let displayContent = content.length > 55 ? content.substring(0, 52) + '...' : content;
+      labelSpan.innerText = displayContent;
+      labelSpan.title = content; // full on hover
+      
+      card.appendChild(qrDiv);
+      card.appendChild(labelSpan);
+      
+      // we'll generate QR after appending because QRCode.js expects container in DOM
+      tempDiv.appendChild(card);
+    }
+    
+    // attach all cards to container
+    const cardsArray = Array.from(tempDiv.children);
+    for (let card of cardsArray) {
+      fragment.appendChild(card);
+    }
+    qrGridContainer.appendChild(fragment);
+    
+    // Now generate QR codes inside each placeholder using QRCode.js
+    let successCount = 0;
+    const errorList = [];
+    
+    // get all cards again (after dom insertion)
+    const allCards = document.querySelectorAll('#qrGridContainer .qr-card');
+    for (let i = 0; i < validEntries.length && i < allCards.length; i++) {
+      const card = allCards[i];
+      const placeholderDiv = card.querySelector('.qr-placeholder');
+      const originalContent = validEntries[i];
+      
+      if (!placeholderDiv) continue;
+      // clear any previous inner content (just safety)
+      placeholderDiv.innerHTML = '';
+      
+      try {
+        // QRCode.js expects: new QRCode(element, textOrOptions)
+        // Using simple signature: new QRCode(element, text)
+        // But we need to set size via options? Actually qrcodejs supports width/height via options object.
+        // The version from CDN: new QRCode(element, { text: "your text", width: size, height: size })
+        // Check that library supports: Yes, official qrcodejs: new QRCode(dom, {text: "", width, height})
+        const qrSizeVal = finalSize;
+        new QRCode(placeholderDiv, {
+          text: originalContent,
+          width: qrSizeVal,
+          height: qrSizeVal,
+          colorDark: "#1a2c3e",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M  // medium error correction
         });
-    </script>
+        successCount++;
+      } catch (err) {
+        console.warn(`QR failed for index ${i}:`, err);
+        errorList.push(`Line ${i+1}: ${originalContent.substring(0, 40)}`);
+        placeholderDiv.innerHTML = `<div style="font-size:12px; color:#b91c1c; background:#fff0f0; padding:8px; border-radius:12px;">⚠️ QR Error<br><small>Invalid data</small></div>`;
+      }
+    }
+    
+    updateCounterDisplay(validEntries.length);
+    if (errorList.length === 0) {
+      setStatusMessage(`✅ Successfully generated ${successCount} QR code${successCount !== 1 ? 's' : ''}.`);
+    } else {
+      setStatusMessage(`⚠️ Generated ${successCount} / ${validEntries.length}. Errors: ${errorList.length} (invalid format?)`, true);
+    }
+    return true;
+  }
+  
+  // Parse textarea input into array of lines, respecting max limit, trimming
+  function getLinesFromTextarea() {
+    let rawText = bulkTextarea.value;
+    // Split by newline (supports Windows, Linux, Mac)
+    let lines = rawText.split(/\r?\n/);
+    // Additional filter for lines that are just whitespace
+    return lines;
+  }
+  
+  // Main generation handler
+  function handleGenerate() {
+    const lines = getLinesFromTextarea();
+    // but we allow empty lines to be ignored
+    const nonEmptyLines = lines.filter(l => l.trim() !== "");
+    if (nonEmptyLines.length > MAX_QR) {
+      setStatusMessage(`❌ Too many lines (${nonEmptyLines.length}). Maximum is ${MAX_QR}. Please reduce data.`, true);
+      return;
+    }
+    // re-join and generate using the exact lines preserving order but filter empties
+    generateQRCodesFromList(lines);
+  }
+  
+  // clear all data and textarea optionally
+  function handleClear() {
+    clearAllQRCards();
+    bulkTextarea.value = '';
+    setStatusMessage('Cleared textarea and QR gallery', false);
+  }
+  
+  // EXPORT entire QR grid as PNG using html2canvas
+  async function exportGalleryAsImage() {
+    const gallery = document.getElementById('qrGridContainer');
+    // if no QR cards inside or only placeholder message
+    const cards = gallery.querySelectorAll('.qr-card');
+    if (cards.length === 0) {
+      setStatusMessage('📭 No QR codes to export. Generate some first.', true);
+      return;
+    }
+    
+    setStatusMessage('📸 Generating collage image, please wait...', false);
+    
+    try {
+      // Temporarily apply some styles to improve capture (background white, no scroll weirdness)
+      const originalOverflow = gallery.style.overflow;
+      const originalMaxHeight = gallery.style.maxHeight;
+      gallery.style.overflow = 'visible';
+      gallery.style.maxHeight = 'none';
+      
+      // Use html2canvas with high quality and proper scaling
+      const canvas = await html2canvas(gallery, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        logging: false,
+        useCORS: false,
+        allowTaint: false
+      });
+      
+      // restore styles
+      gallery.style.overflow = originalOverflow;
+      gallery.style.maxHeight = originalMaxHeight;
+      
+      // create download link
+      const link = document.createElement('a');
+      const timestamp = new Date().toISOString().slice(0,19).replace(/:/g, '-');
+      link.download = `qr_bulk_${timestamp}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      setStatusMessage(`📸 Exported ${cards.length} QR codes as PNG image.`, false);
+    } catch (err) {
+      console.error('Export error:', err);
+      setStatusMessage('❌ Export failed: could not capture gallery. Please try again.', true);
+      // restore just in case
+      gallery.style.overflow = '';
+      gallery.style.maxHeight = '';
+    }
+  }
+  
+  // Helper: Provide example data for first-time users (prefill with demo examples)
+  function setDemoExamples() {
+    const examples = [
+      "https://github.com/your-awesome-project",
+      "https://pages.github.com/",
+      "WIFI:S:GitHubGuest;T:WPA;P:welcome2026;;",
+      "mailto:support@example.com",
+      "https://www.linkedin.com/in/example",
+      "tel:+1234567890",
+      "https://maps.google.com/?q=San+Francisco",
+      "BEGIN:VCARD\nVERSION:3.0\nFN:Jane Dev\nORG:OpenSource\nEND:VCARD",
+      "https://news.ycombinator.com",
+      "https://stackoverflow.com/questions/tagged/qr-code"
+    ];
+    // we'll join with newline, but ensure it's exactly 10 lines but the user can edit
+    bulkTextarea.value = examples.join("\n");
+    setStatusMessage('✨ Demo data loaded (10 examples). Click Generate!', false);
+  }
+  
+  // If the textarea is empty on load, show helpful demo hint, but not auto-generate
+  function initPlaceholderHint() {
+    if (bulkTextarea.value.trim() === "") {
+      bulkTextarea.placeholder = "Example:\nhttps://github.com\nWIFI:S:Network;T:WPA;P:pass;;\nmailto:hello@example.com\n(one QR per line, max 100)";
+    }
+    // Add a small helper floating demo button? we have but also attach hotkey?
+  }
+  
+  // attach listeners
+  generateBtn.addEventListener('click', handleGenerate);
+  clearBtn.addEventListener('click', handleClear);
+  exportAllBtn.addEventListener('click', exportGalleryAsImage);
+  
+  // OPTIONAL: Quick load demo if user never used, but don't force populate
+  // Provide a subtle demo button on status? Let's add hidden via double click? Buttons are enough.
+  // However to make user-friendly I'll add a small inline demo loader using a "load demo" text link
+  const demoLink = document.createElement('span');
+  demoLink.style.marginLeft = '12px';
+  demoLink.style.cursor = 'pointer';
+  demoLink.style.fontSize = '0.75rem';
+  demoLink.style.textDecoration = 'underline';
+  demoLink.style.color = '#2c7da0';
+  demoLink.innerText = '📋 Load 10 examples';
+  demoLink.addEventListener('click', setDemoExamples);
+  const statusContainer = document.querySelector('.status');
+  if (statusContainer && statusContainer.parentNode) {
+    statusContainer.parentNode.insertBefore(demoLink, statusContainer.nextSibling);
+  }
+  
+  // additionally, QR size validation
+  qrSizeInput.addEventListener('change', function() {
+    let val = parseInt(this.value, 10);
+    if (isNaN(val)) this.value = 150;
+    else if (val < 80) this.value = 80;
+    else if (val > 280) this.value = 280;
+  });
+  
+  // on window load, if no QR, show empty grid message but cleaner
+  function ensureGridMessage() {
+    if (qrGridContainer.children.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.style.gridColumn = '1/-1';
+      emptyMsg.style.textAlign = 'center';
+      emptyMsg.style.padding = '3rem';
+      emptyMsg.style.color = '#8aaec0';
+      emptyMsg.innerText = '✨ Paste data above and click "Generate QR Codes" — up to 100 QR codes will appear here.';
+      qrGridContainer.appendChild(emptyMsg);
+    }
+  }
+  
+  // override clear & generate to handle placeholder
+  const originalClear = handleClear;
+  window.handleClear = function() {
+    originalClear();
+    ensureGridMessage();
+  };
+  clearBtn.removeEventListener('click', handleClear);
+  clearBtn.addEventListener('click', () => {
+    handleClear();
+    ensureGridMessage();
+  });
+  
+  // modify generate so that it properly replaces empty message
+  const originalGenerate = handleGenerate;
+  window.handleGenerate = function() {
+    originalGenerate();
+    const cardsAfter = qrGridContainer.querySelectorAll('.qr-card');
+    if (cardsAfter.length === 0) ensureGridMessage();
+  };
+  generateBtn.removeEventListener('click', handleGenerate);
+  generateBtn.addEventListener('click', () => {
+    handleGenerate();
+    const cardsAfterGen = qrGridContainer.querySelectorAll('.qr-card');
+    if (cardsAfterGen.length === 0) ensureGridMessage();
+  });
+  
+  // start: show initial message
+  ensureGridMessage();
+  initPlaceholderHint();
+  setStatusMessage('Ready · max 100 QR codes · paste lines & generate', false);
+</script>
 </body>
 </html>
